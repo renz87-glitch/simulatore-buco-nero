@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="blackHole">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Composizione Funzioni 3D - Buco Nero & Sonificazione Fisica</title>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://jsdelivr.net",
+            "three/addons/": "https://jsdelivr.net"
+        }
+    }
+    </script>
+
+    <style>
+        :root[data-theme="cyberpunk"] {
+            --bg-color: #0d0221; --panel-bg: rgba(13, 2, 33, 0.82);
+            --primary: #ff007f; --secondary: #00f6ff;
+            --text-color: #ffffff; --border-color: rgba(255, 0, 127, 0.4);
+        }
+        :root[data-theme="emerald"] {
+            --bg-color: #022c22; --panel-bg: rgba(6, 78, 59, 0.82);
+            --primary: #10b981; --secondary: #6ee7b7;
+            --text-color: #ecfdf5; --border-color: rgba(16, 185, 129, 0.4);
+        }
+        :root[data-theme="midnight"] {
+            --bg-color: #0f172a; --panel-bg: rgba(30, 41, 59, 0.82);
+            --primary: #38bdf8; --secondary: #818cf8;
+            --text-color: #f8fafc; --border-color: rgba(56, 189, 248, 0.4);
+        }
+        :root[data-theme="sunset"] {
+            --bg-color: #1c0a00; --panel-bg: rgba(43, 16, 0, 0.82);
+            --primary: #f97316; --secondary: #facc15;
+            --text-color: #fff7ed; --border-color: rgba(249, 115, 22, 0.4);
+        }
+        :root[data-theme="blackHole"] {
+            --bg-color: #030008; --panel-bg: rgba(12, 6, 22, 0.84);
+            --primary: #ffaa00; --secondary: #a855f7;
+            --text-color: #ffffff; --border-color: rgba(255, 170, 0, 0.45);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background: var(--bg-color); color: var(--text-color); }
+        #sceneContainer { width: 100vw; height: 100vh; position: absolute; inset: 0; z-index: 1; }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        #hudContainer {
+            position: absolute; top: 18px; left: 18px; z-index: 10; width: 350px;
+            background: var(--panel-bg); backdrop-filter: blur(14px);
+            border: 1px solid var(--border-color); border-radius: 16px; padding: 18px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55); max-height: calc(100vh - 36px); overflow-y: auto;
+        }
+        .hud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .hud-header h1 { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+        .pill { font-size: 0.72rem; padding: 3px 9px; border-radius: 99px; background: rgba(16, 185, 129, 0.25); color: #6ee7b7; font-weight: 600; }
+        .group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.78rem; opacity: 0.85; margin-bottom: 4px; font-weight: 600; }
+        select, input[type="text"] {
+            width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.45); color: var(--text-color); font-size: 0.85rem; outline: none;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+        .row { display: flex; gap: 8px; align-items: center; }
+        button {
+            flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.08); color: var(--text-color); font-weight: 600;
+            font-size: 0.82rem; cursor: pointer; transition: 0.15s;
+        }
+        button:hover { background: var(--primary); color: #000; }
+        .toggle-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color); font-size: 0.83rem; font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div id="sceneContainer">
+        <canvas id="sceneCanvas"></canvas>
+    </div>
+
+    <div id="hudContainer">
+        <div class="hud-header">
+            <h1>Simulatore 3D &amp; Audio</h1>
+            <span id="mathStatus" class="pill">Attivo</span>
+        </div>
+
+        <div class="group">
+            <label for="presetSelect">Modalita' &amp; Forma 3D</label>
+            <select id="presetSelect">
+                <option value="blackHole" selected>Buco Nero Cinematografico (Gargantua)</option>
+                <option value="wave">Onde Armoniche f(x, z, t)</option>
+                <option value="sombrero">Sombrero Potenziale</option>
+                <option value="saddle">Sella Iperbolica</option>
+            </select>
+        </div>
+
+        <div class="group">
+            <label for="themeSelect">Tema Cromatico HUD &amp; Scena</label>
+            <select id="themeSelect">
+                <option value="blackHole" selected>Orizzonte degli Eventi (Oro / Viola)</option>
+                <option value="cyberpunk">Cyberpunk Neon (Magenta / Ciano)</option>
+                <option value="midnight">Midnight Deep (Azzurro / Indaco)</option>
+                <option value="emerald">Emerald Matrix (Verde Smeraldo)</option>
+                <option value="sunset">Solar Flare (Arancio / Giallo)</option>
+            </select>
+        </div>
+
+        <div class="group">
+            <label for="formulaInput">Funzione Matematica f(x, z, t)</label>
+            <input type="text" id="formulaInput" value="-4.0 / (Math.sqrt(x*x + z*z) + 0.45)">
+        </div>
+
+        <div class="group">
+            <label for="speedRange">Velocita' Temporale &amp; Rotazione: <span id="speedVal">1.0x</span></label>
+            <input type="range" id="speedRange" min="0" max="3" step="0.1" value="1.0">
+        </div>
+
+        <div class="group row">
+            <button id="playPauseMathBtn">Pausa Animazione</button>
+            <button id="resetCameraBtn">Reset Camera</button>
+        </div>
+
+        <div class="group">
+            <div class="toggle-row">
+                <span>Sonificazione Fisica 3D (Audio)</span>
+                <input type="checkbox" id="audioToggle">
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
